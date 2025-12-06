@@ -1,5 +1,4 @@
 from whatsapp_api import WhatsAppAPI
-from mockapi import MockApi
 from api_client import PsiFacilitaClient  # Nova API real
 from datetime import datetime, timedelta
 import re

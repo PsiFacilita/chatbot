@@ -88,9 +88,9 @@ class PsiFacilitaClient:
                     logger.info(f"✅ Login realizado com sucesso! Usuário: {user_info.get('name')} (Role: {user_info.get('role')})")
                     return True
                 
-                # Se 2FA está ativo (não deveria acontecer para chatbot)
+                # Se 2FA está ativo 
                 if data.get('requires_2fa'):
-                    logger.error("❌ 2FA está ativo para este usuário. Certifique-se de usar um usuário com role 'chatbot'")
+                    logger.error("2FA está ativo para este usuário. Certifique-se de usar um usuário com role 'chatbot'")
                     return False
             else:
                 logger.error(f"Erro no login: {response.status_code} - {response.text}")
@@ -127,7 +127,7 @@ class PsiFacilitaClient:
                 phone_normalized = phone_normalized[2:]
             
             # Formatar no padrão do banco: (XX) XXXXX-XXXX
-            if len(phone_normalized) == 11:  # Celular: 12981993457
+            if len(phone_normalized) == 11:  # Celular: 12912345678
                 formatted_phone = f"({phone_normalized[:2]}) {phone_normalized[2:7]}-{phone_normalized[7:]}"
             elif len(phone_normalized) == 10:  # Fixo: 1234567890
                 formatted_phone = f"({phone_normalized[:2]}) {phone_normalized[2:6]}-{phone_normalized[6:]}"
@@ -237,9 +237,24 @@ class PsiFacilitaClient:
             # Gerar email fictício único se não tiver
             email_ficticio = f"whatsapp_{telefone}@temp.com"
             
+            # Normalizar telefone para salvar no formato padrão (XX) XXXXX-XXXX
+            phone_normalized = ''.join(filter(str.isdigit, telefone))
+            
+            # Remover DDI 55 do Brasil se presente
+            if phone_normalized.startswith('55') and len(phone_normalized) > 11:
+                phone_normalized = phone_normalized[2:]
+            
+            # Formatar
+            if len(phone_normalized) == 11:  # Celular: 1291234678
+                formatted_phone = f"({phone_normalized[:2]}) {phone_normalized[2:7]}-{phone_normalized[7:]}"
+            elif len(phone_normalized) == 10:  # Fixo: 1234567890
+                formatted_phone = f"({phone_normalized[:2]}) {phone_normalized[2:6]}-{phone_normalized[6:]}"
+            else:
+                formatted_phone = telefone # Fallback se não reconhecer formato
+            
             payload = {
                 'nome': nome,
-                'telefone': telefone,
+                'telefone': formatted_phone,
                 'email': email_ficticio,
                 # Campos opcionais mas úteis
                 'cpf': cpf if cpf else '',
@@ -248,7 +263,7 @@ class PsiFacilitaClient:
                 'notas': 'Criado via Chatbot WhatsApp'
             }
             
-            logger.info(f"Criando paciente: {nome} (CPF: {cpf})")
+            logger.info(f"Criando paciente: {nome} (CPF: {cpf}, Tel: {formatted_phone})")
             response = requests.post(url, json=payload, headers=self._get_headers(), timeout=10)
             
             if response.status_code in [200, 201]:

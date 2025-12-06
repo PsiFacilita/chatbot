@@ -2,7 +2,6 @@ from flask import Flask, request, jsonify
 import os
 from dotenv import load_dotenv
 from whatsapp_api import WhatsAppAPI
-from mockapi import MockApi
 from api_client import PsiFacilitaClient 
 from chatbot_atendimento import ChatbotAtendimento
 
