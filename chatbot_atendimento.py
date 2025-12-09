@@ -1,19 +1,19 @@
-from whatsapp_api import WhatsAppAPI
+from telegram_api import TelegramAPI
 from api_client import PsiFacilitaClient  # Nova API real
 from datetime import datetime, timedelta
 import re
 
 
 class ChatbotAtendimento:
-    def __init__(self, whatsapp_api, api_client):
+    def __init__(self, telegram_api, api_client):
         """
         Inicializa o chatbot.
         
         Args:
-            whatsapp_api: Instância da API do WhatsApp
+            telegram_api: Instância da API do Telegram
             api_client: Instância da API (pode ser MockApi ou PsiFacilitaClient)
         """
-        self.whatsapp_api = whatsapp_api
+        self.telegram_api = telegram_api
         self.mock_api = api_client  
         self.sessions = {}
         
@@ -86,7 +86,7 @@ class ChatbotAtendimento:
                  # Iniciar fluxo de cadastro
                  print(f"👤 Paciente não encontrado. Iniciando cadastro para {number}...")
                  session['state'] = 'waiting_name'
-                 return self.whatsapp_api.send_message(number, "Olá! 👋 Não encontrei seu cadastro.\n\nQual é o seu *nome completo*?")
+                 return self.telegram_api.send_message(number, "Olá! 👋 Não encontrei seu cadastro.\n\nQual é o seu *nome completo*?")
             
         if session['state'] == 'initial':
             print(f"🏁 Estado inicial - verificando mensagem: '{message}'")
@@ -123,7 +123,7 @@ class ChatbotAtendimento:
             "Cancelar consulta"
         ]
 
-        return self.whatsapp_api.send_interactive_message(number, message, buttons)
+        return self.telegram_api.send_interactive_message(number, message, buttons)
 
     def handle_main_option(self, number, option):
         """Lida com a opção escolhida no menu principal."""
@@ -140,8 +140,8 @@ class ChatbotAtendimento:
         else:
             message = """❌ Opção inválida! 
 
-Por favor, use os botões ou digite MENU para voltar."""
-            return self.whatsapp_api.send_message(number, message)
+Por favor, use os botões ou digite /menu para voltar."""
+            return self.telegram_api.send_message(number, message)
 
     def start_appointment(self, number):
         session = self.get_or_create_session(number)
@@ -156,10 +156,10 @@ Por favor, use os botões ou digite MENU para voltar."""
                 message = """
             Não há datas disponíveis no momento. Tente novamente mais tarde.
 
-            Digite 'MENU' para voltar ao menu principal.
+            Digite '/menu' para voltar ao menu principal.
                 """
                 session['state'] = 'initial'
-                return self.whatsapp_api.send_message(number, message)
+                return self.telegram_api.send_message(number, message)
 
             # Verificar quantidade de datas
             if len(datas) <= 3:
@@ -170,7 +170,7 @@ Por favor, use os botões ou digite MENU para voltar."""
                 for data in datas:
                     buttons.append(data)  # A data já é uma string formatada
                 
-                return self.whatsapp_api.send_interactive_message(number, text, buttons)
+                return self.telegram_api.send_interactive_message(number, text, buttons)
             else:
                 # Usar numeração tradicional (mais de 3)
                 message = "📅 *Datas disponíveis para agendamento:*\n\n"
@@ -178,16 +178,16 @@ Por favor, use os botões ou digite MENU para voltar."""
                     message += f"{i}. {data}\n"
                 message += "\nDigite o número da data desejada:"
                 
-                return self.whatsapp_api.send_message(number, message)
+                return self.telegram_api.send_message(number, message)
         except Exception as e:
             print(f"Erro ao gerar datas disponíveis: {e}")
             message = """
 Erro interno. Tente novamente mais tarde.
 
-Digite 'MENU' para voltar ao menu principal.
+Digite '/menu' para voltar ao menu principal.
             """
             session['state'] = 'initial'
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
 
 
     def handle_date_choice(self, number, option):
@@ -197,9 +197,9 @@ Digite 'MENU' para voltar ao menu principal.
         try:
             datas = self.mock_api.gerar_datas_disponiveis()
             if not datas:
-                message = "Não há datas disponíveis. Digite MENU para voltar."
+                message = "Não há datas disponíveis. Digite /menu para voltar."
                 session['state'] = 'initial'
-                return self.whatsapp_api.send_message(number, message)
+                return self.telegram_api.send_message(number, message)
             
             option = option.strip()
             
@@ -226,7 +226,7 @@ Digite 'MENU' para voltar ao menu principal.
                 if not horarios:
                     message = f"Não há horários disponíveis para {chosen_date}. Escolha outra data."
                     session['state'] = 'choose_date'
-                    return self.whatsapp_api.send_message(number, message)
+                    return self.telegram_api.send_message(number, message)
 
                 # Verificar quantidade de horários
                 if len(horarios) <= 3:
@@ -237,7 +237,7 @@ Digite 'MENU' para voltar ao menu principal.
                     for horario in horarios:
                         buttons.append(horario) 
                     
-                    return self.whatsapp_api.send_interactive_message(number, text, buttons)
+                    return self.telegram_api.send_interactive_message(number, text, buttons)
                 else:
                     # Usar numeração tradicional (mais de 3)
                     message = f"🕒 *Horários disponíveis para {chosen_date}:*\n\n"
@@ -245,18 +245,18 @@ Digite 'MENU' para voltar ao menu principal.
                         message += f"{i}. {horario}\n"
                     message += "\nDigite o número do horário desejado:"
                     
-                    return self.whatsapp_api.send_message(number, message)
+                    return self.telegram_api.send_message(number, message)
                 
         except Exception as e:
             print(f"Erro ao processar escolha de data: {e}")
             message = """
 Erro interno. Reiniciando processo de agendamento.
 
-Digite 'MENU' para voltar ao menu principal.
+Digite '/menu' para voltar ao menu principal.
             """
             session['state'] = 'initial'
             session['data'] = {}
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
     
     def handle_time_choice(self, number, option):
         """"Lida com a escolha do horário pelo usuário."""
@@ -296,12 +296,12 @@ Digite 'MENU' para voltar ao menu principal.
                     "❌ Cancelar"
                 ]
 
-                return self.whatsapp_api.send_interactive_message(number, message, buttons)
+                return self.telegram_api.send_interactive_message(number, message, buttons)
             else:
                 raise ValueError
         except ValueError:
             message = "❌ Opção inválida. Por favor, escolha um horário válido."
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
 
 
     def handle_appointment_confirmation(self, number, answer):
@@ -331,24 +331,24 @@ Digite 'MENU' para voltar ao menu principal.
 
 Obrigado por usar nosso sistema!
 
-Digite MENU para voltar ao menu principal."""
+Digite /menu para voltar ao menu principal."""
             else:
                 message = f"""❌ *Erro ao criar agendamento!*
 
 Não foi possível confirmar seu agendamento no momento.
 Por favor, tente novamente mais tarde.
 
-Digite MENU para voltar ao menu principal."""
+Digite /menu para voltar ao menu principal."""
             
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
         
             
         elif answer == '2' or answer == 'button_1':
 
             session['state'] = 'initial' 
             session['data'] = {}  
-            message = "❌ Agendamento cancelado. Digite MENU para voltar ao menu principal."
-            return self.whatsapp_api.send_message(number, message)
+            message = "❌ Agendamento cancelado. Digite /menu para voltar ao menu principal."
+            return self.telegram_api.send_message(number, message)
         else:
             # Opção inválida
             message = """
@@ -356,7 +356,7 @@ Opção inválida. Por favor, digite:
 1 - Para confirmar o agendamento
 2 - Para cancelar
             """
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
 
     def show_appointments(self, number):
         session = self.get_or_create_session(number)
@@ -367,16 +367,16 @@ Opção inválida. Por favor, digite:
             message = """
 Você não tem agendamentos.
 
-Digite 'MENU' para voltar ao menu principal.
+Digite '/menu' para voltar ao menu principal.
             """
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
         
         message = "*Seus Agendamentos:*\n"
         for ag in agendamentos:
             message += f"- ID: {ag['id']}, Data: {ag['date']}, Horário: {ag['time']}, Status: {ag['status']}\n"
         
-        message += "\nDigite 'MENU' para voltar ao menu principal."
-        return self.whatsapp_api.send_message(number, message)
+        message += "\nDigite '/menu' para voltar ao menu principal."
+        return self.telegram_api.send_message(number, message)
 
     def start_cancel_appointment(self, number):
         """Inicia o processo de cancelamento de agendamento."""
@@ -388,9 +388,9 @@ Digite 'MENU' para voltar ao menu principal.
             message = """
 Você não tem agendamentos para cancelar.
 
-Digite 'MENU' para voltar ao menu principal.
+Digite '/menu' para voltar ao menu principal.
             """
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
         
         # Filtrar apenas agendamentos ativos
         agendamentos_ativos = [ag for ag in agendamentos if ag['status'] in ['agendado', 'confirmado', 'scheduled']]
@@ -399,9 +399,9 @@ Digite 'MENU' para voltar ao menu principal.
             message = """
 Você não tem agendamentos ativos para cancelar.
 
-Digite 'MENU' para voltar ao menu principal.
+Digite '/menu' para voltar ao menu principal.
             """
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
         
         session['state'] = 'cancel_appointment'
         session['data']['agendamentos_cancelaveis'] = agendamentos_ativos
@@ -418,14 +418,14 @@ Digite 'MENU' para voltar ao menu principal.
                 buttons.append(f"Cancelar {i}")
             
             text += "\nQual deseja cancelar?"
-            return self.whatsapp_api.send_interactive_message(number, text, buttons)
+            return self.telegram_api.send_interactive_message(number, text, buttons)
         else:
             message = "📋 *Agendamentos que podem ser cancelados:*\n\n"
             for i, ag in enumerate(agendamentos_ativos, 1):
                 message += f"{i}. 📅 {ag['date']} - 🕒 {ag['time']}\n"
             
             message += "\nDigite o número do agendamento que deseja cancelar:"
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
 
     def handle_cancel_appointment(self, number, option):
         """Processa o cancelamento do agendamento escolhido."""
@@ -460,33 +460,33 @@ Digite 'MENU' para voltar ao menu principal.
     📅 Data: {agendamento['date']}
     🕒 Horário: {agendamento['time']}
 
-    Digite MENU para voltar ao menu principal."""
+    Digite /menu para voltar ao menu principal."""
                 else:
-                    message = "❌ Erro ao cancelar. Tente novamente.\n\nDigite MENU para voltar."
+                    message = "❌ Erro ao cancelar. Tente novamente.\n\nDigite /menu para voltar."
                 
-                return self.whatsapp_api.send_message(number, message)
+                return self.telegram_api.send_message(number, message)
             else:
                 raise ValueError
         except ValueError:
             message = "❌ Opção inválida. Por favor, escolha um número válido."
-            return self.whatsapp_api.send_message(number, message)
+            return self.telegram_api.send_message(number, message)
 
     def handle_registration_name(self, number, message):
         session = self.get_or_create_session(number)
         name = message.strip()
         if len(name) < 3:
-            return self.whatsapp_api.send_message(number, "O nome deve ter pelo menos 3 letras. Por favor, digite seu nome completo:")
+            return self.telegram_api.send_message(number, "O nome deve ter pelo menos 3 letras. Por favor, digite seu nome completo:")
         
         session['data']['temp_name'] = name
         session['state'] = 'waiting_cpf'
-        return self.whatsapp_api.send_message(number, f"Obrigado, {name}!\n\nAgora, por favor, digite seu *CPF* (apenas números):")
+        return self.telegram_api.send_message(number, f"Obrigado, {name}!\n\nAgora, por favor, digite seu *CPF* (apenas números):")
 
     def handle_registration_cpf(self, number, message):
         session = self.get_or_create_session(number)
         cpf = re.sub(r'\D', '', message.strip()) # Remove não numéricos
         
         if len(cpf) != 11:
-             return self.whatsapp_api.send_message(number, "CPF inválido. O CPF deve ter 11 dígitos. Tente novamente:")
+             return self.telegram_api.send_message(number, "CPF inválido. O CPF deve ter 11 dígitos. Tente novamente:")
         
         name = session['data'].get('temp_name')
         
@@ -504,4 +504,4 @@ Digite 'MENU' para voltar ao menu principal.
             return self.show_main_menu(number)
         else:
             print("❌ Falha ao cadastrar paciente.")
-            return self.whatsapp_api.send_message(number, "Desculpe, houve um erro ao realizar seu cadastro. Tente novamente mais tarde ou entre em contato com a clínica.")
+            return self.telegram_api.send_message(number, "Desculpe, houve um erro ao realizar seu cadastro. Tente novamente mais tarde ou entre em contato com a clínica.")

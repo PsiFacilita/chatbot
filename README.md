@@ -1,11 +1,11 @@
 
-# chatbotpsifacilita
+# Chatbot PsiFacilita - Telegram
 
 ## Como rodar este projeto com Cloudflared
 
 ### 1. Pré-requisitos
 - Python 3 instalado
-- Conta no Facebook Developer e credenciais do WhatsApp Business API
+- Bot criado no Telegram via @BotFather
 - Cloudflared instalado ([guia oficial](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/))
 
 ### 2. Instale as dependências Python
@@ -19,9 +19,12 @@ pip install -r requirements.txt
 ### 3. Configure o arquivo `.env`
 Crie (ou edite) o arquivo `.env` com:
 ```env
-VERIFY_TOKEN="seu_token_de_verificacao"    # aba whatsapp, configuração, quando cadastrar o webhook você vai definir o token de verificação, é string
-WHATSAPP_PHONE_NUMBER_ID="seu_id_do_numero" # aba whatsapp, configuração de api, vai ter "Identificação do número de telefone"
-WHATSAPP_ACCESS_TOKEN="seu_access_token"  # aba whatsapp, configuração de api você gera o token de acesso
+TELEGRAM_BOT_TOKEN="seu_token_do_bot"  # Token obtido do @BotFather
+
+# Configuração da API PsiFacilita
+API_BASE_URL="http://localhost:5000"
+BOT_EMAIL="bot.whatsapp@psifacilita.internal"
+BOT_PASSWORD="sua_senha"
 ```
 
 ### 4. Inicie o servidor do chatbot
@@ -38,18 +41,27 @@ cloudflared tunnel --url http://localhost:5003
 ```
 Copie a URL gerada (ex: `https://xxxx.trycloudflare.com`).
 
-### 6. Configure o webhook no Facebook Developer
-No painel do seu app, configure o webhook:
-- **URL**: `https://xxxx.trycloudflare.com/webhook`
-- **Token de verificação**: o mesmo do `.env`
-- **Produto**: selecione whatsapp business account
-- **Campo**: Ative a messages
+### 6. Configure o webhook no Telegram
+Use o seguinte comando curl para configurar o webhook:
+```bash
+curl -X POST "https://api.telegram.org/bot<SEU_TOKEN>/setWebhook?url=https://xxxx.trycloudflare.com/webhook"
+```
+
+Ou acesse a URL no navegador:
+```
+https://api.telegram.org/bot<SEU_TOKEN>/setWebhook?url=https://xxxx.trycloudflare.com/webhook
+```
 
 ### 7. Teste
 - Acesse `https://xxxx.trycloudflare.com/test` para ver se o chatbot está rodando.
-- Envie mensagens para o número do WhatsApp configurado.
+- Procure pelo seu bot no Telegram e envie `/start` para iniciar.
+
+### Comandos do Bot
+- `/start` ou `/menu` - Mostra o menu principal
+- `MENU` - Volta ao menu principal a qualquer momento
 
 ---
 **Observações:**
 - Mantenha ambos os terminais abertos enquanto testa.
+- O bot usa botões inline para facilitar a interação.
 
